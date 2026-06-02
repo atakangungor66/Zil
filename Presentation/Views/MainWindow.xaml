@@ -132,35 +132,49 @@
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
+                
+                <!-- Başlık -->
                 <TextBlock Text="📋 Zil Programları" FontSize="22" FontWeight="Bold" 
-                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,20"/>
+                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
+                
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
                         <ColumnDefinition Width="280"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Sol: Program Listesi + Ekleme -->
-                    <DockPanel>
-                        <!-- Yeni Program Ekleme Formu -->
-                        <Border DockPanel.Dock="Bottom" Style="{StaticResource CardPanel}" Margin="0,12,12,0">
-                            <StackPanel>
-                                <TextBlock Text="➕ Yeni Program" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,8"/>
-                                <TextBox Text="{Binding NewScheduleName, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" FontSize="12" Margin="0,0,0,6"
-                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                <TextBox Text="{Binding NewScheduleDesc, UpdateSourceTrigger=PropertyChanged}" Padding="8,6" FontSize="11" Margin="0,0,0,8"
-                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddScheduleCommand}" Padding="12,6" FontSize="12" Margin="0,0,6,0"/>
-                                    <Button Content="Sil" Command="{Binding DeleteScheduleCommand}" Padding="12,6" FontSize="12">
-                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ModernButton}"><Setter Property="Background" Value="{StaticResource DangerBrush}"/></Style></Button.Style>
-                                    </Button>
-                                </StackPanel>
-                            </StackPanel>
+                    <!-- Sol: Program Listesi + Ekle/Sil + Geçerli Günler -->
+                    <Grid Grid.Column="0" Margin="0,0,16,0">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+                        
+                        <!-- Program Listesi -->
+                        <Border Grid.Row="0" Style="{StaticResource CardPanel}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Text="Programlar" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
+                                <ListBox Grid.Row="1" ItemsSource="{Binding Schedules}" SelectedItem="{Binding SelectedSchedule}"
+                                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <StackPanel Margin="4">
+                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
+                                                <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                            </StackPanel>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
                         </Border>
 
                         <!-- Geçerli Günler Formu -->
-                        <Border DockPanel.Dock="Bottom" Margin="0,12,12,0">
+                        <Border Grid.Row="1" Margin="0,0,0,12">
                             <Border.Style>
                                 <Style TargetType="Border" BasedOn="{StaticResource CardPanel}">
                                     <Style.Triggers>
@@ -172,50 +186,137 @@
                                 </Style>
                             </Border.Style>
                             <StackPanel>
-                                <TextBlock Text="📅 Geçerli Olduğu Günler" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,8"/>
-                                <TextBlock Text="Bu programın otomatik uygulanacağı günleri seçin:" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,8" TextWrapping="Wrap"/>
+                                <TextBlock Text="📅 Geçerli Olduğu Günler" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,6"/>
                                 <WrapPanel>
-                                    <CheckBox Content="Pzt" IsChecked="{Binding IsMondaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Sal" IsChecked="{Binding IsTuesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Çar" IsChecked="{Binding IsWednesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Per" IsChecked="{Binding IsThursdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Cum" IsChecked="{Binding IsFridaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Cmt" IsChecked="{Binding IsSaturdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
-                                    <CheckBox Content="Paz" IsChecked="{Binding IsSundaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,10,6" Width="60"/>
+                                    <CheckBox Content="Pzt" IsChecked="{Binding IsMondaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Sal" IsChecked="{Binding IsTuesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Çar" IsChecked="{Binding IsWednesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Per" IsChecked="{Binding IsThursdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Cum" IsChecked="{Binding IsFridaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Cmt" IsChecked="{Binding IsSaturdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Paz" IsChecked="{Binding IsSundaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
                                 </WrapPanel>
                             </StackPanel>
                         </Border>
 
-                        <!-- Program Listesi -->
-                        <Border Style="{StaticResource CardPanel}" Margin="0,0,12,0">
+                        <!-- Yeni Program Ekleme Formu -->
+                        <Border Grid.Row="2" Style="{StaticResource CardPanel}">
                             <StackPanel>
-                                <TextBlock Text="Programlar" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
-                                <ListBox ItemsSource="{Binding Schedules}" SelectedItem="{Binding SelectedSchedule}"
-                                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
-                                    <ListBox.ItemTemplate>
-                                        <DataTemplate>
-                                            <StackPanel Margin="4">
-                                                <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Description}" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                            </StackPanel>
-                                        </DataTemplate>
-                                    </ListBox.ItemTemplate>
-                                </ListBox>
+                                <TextBlock Text="➕ Yeni Program" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,6"/>
+                                <TextBox Text="{Binding NewScheduleName, UpdateSourceTrigger=PropertyChanged}" Tag="Program Adı" Padding="6,4" FontSize="11" Margin="0,0,0,6"
+                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                <TextBox Text="{Binding NewScheduleDesc, UpdateSourceTrigger=PropertyChanged}" Tag="Açıklama" Padding="6,4" FontSize="11" Margin="0,0,0,8"
+                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddScheduleCommand}" Padding="10,4" FontSize="11" Margin="0,0,6,0"/>
+                                    <Button Content="Sil" Command="{Binding DeleteScheduleCommand}" Padding="10,4" FontSize="11">
+                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ModernButton}"><Setter Property="Background" Value="{StaticResource DangerBrush}"/></Style></Button.Style>
+                                    </Button>
+                                </StackPanel>
                             </StackPanel>
                         </Border>
-                    </DockPanel>
+                    </Grid>
 
-                    <!-- Sağ: Zil Olayları + Ekleme -->
-                    <DockPanel Grid.Column="1">
+                    <!-- Sağ: Gün Bazlı Zil Olayları + Sihirbaz/Ekleme -->
+                    <Grid Grid.Column="1">
+                        <Grid.RowDefinitions>
+                            <RowDefinition Height="Auto"/>
+                            <RowDefinition Height="*"/>
+                            <RowDefinition Height="Auto"/>
+                        </Grid.RowDefinitions>
+
+                        <!-- Gün Seçim Tabları ve Hepsine Kopyala Butonu -->
+                        <Grid Grid.Row="0" Margin="0,0,0,12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*"/>
+                                <ColumnDefinition Width="Auto"/>
+                            </Grid.ColumnDefinitions>
+
+                            <ListBox SelectedIndex="{Binding SelectedDayIndex}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                <ListBox.ItemsPanel>
+                                    <ItemsPanelTemplate>
+                                        <UniformGrid Rows="1"/>
+                                    </ItemsPanelTemplate>
+                                </ListBox.ItemsPanel>
+                                <ListBox.Resources>
+                                    <Style TargetType="ListBoxItem">
+                                        <Setter Property="Template">
+                                            <Setter.Value>
+                                                <ControlTemplate TargetType="ListBoxItem">
+                                                    <Border x:Name="Border" Background="#1E293B" BorderBrush="Transparent" BorderThickness="0,0,0,3" Margin="1,0" Padding="4,8" CornerRadius="4">
+                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    <ControlTemplate.Triggers>
+                                                        <Trigger Property="IsSelected" Value="True">
+                                                            <Setter TargetName="Border" Property="Background" Value="#0EA5E9"/>
+                                                            <Setter TargetName="Border" Property="BorderBrush" Value="#38BDF8"/>
+                                                        </Trigger>
+                                                        <Trigger Property="IsMouseOver" Value="True">
+                                                            <Setter TargetName="Border" Property="Background" Value="#334155"/>
+                                                        </Trigger>
+                                                    </ControlTemplate.Triggers>
+                                                </ControlTemplate>
+                                            </Setter.Value>
+                                        </Setter>
+                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
+                                        <Setter Property="FontWeight" Value="SemiBold"/>
+                                        <Setter Property="FontSize" Value="11"/>
+                                        <Setter Property="Cursor" Value="Hand"/>
+                                    </Style>
+                                </ListBox.Resources>
+                                <ListBoxItem Content="Pazartesi"/>
+                                <ListBoxItem Content="Salı"/>
+                                <ListBoxItem Content="Çarşamba"/>
+                                <ListBoxItem Content="Perşembe"/>
+                                <ListBoxItem Content="Cuma"/>
+                                <ListBoxItem Content="Cumartesi"/>
+                                <ListBoxItem Content="Pazar"/>
+                            </ListBox>
+
+                            <Button Grid.Column="1" Content="📋 Hepsine Kopyala" Style="{StaticResource ModernButton}" Command="{Binding CopyToAllDaysCommand}" Margin="12,0,0,0" Padding="12,6" FontSize="11"/>
+                        </Grid>
+
+                        <!-- Zil Olayları Tablosu -->
+                        <Border Grid.Row="1" Style="{StaticResource CardPanel}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
+                                    <TextBlock Text="🔔 " FontSize="14" Foreground="{StaticResource AccentLightBrush}"/>
+                                    <TextBlock Text="{Binding SelectedDayName, StringFormat='{}{0} Günü Zil Olayları'}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
+                                </StackPanel>
+                                <DataGrid Grid.Row="1" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" AutoGenerateColumns="False"
+                                          IsReadOnly="True" Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
+                                          BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource BorderBrush}"
+                                          RowBackground="Transparent" AlternatingRowBackground="#1C2D3F" HeadersVisibility="Column" CanUserResizeRows="False"
+                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <DataGrid.ColumnHeaderStyle>
+                                        <Style TargetType="DataGridColumnHeader">
+                                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
+                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
+                                            <Setter Property="Padding" Value="10,6"/><Setter Property="FontSize" Value="11"/><Setter Property="BorderThickness" Value="0"/>
+                                        </Style>
+                                    </DataGrid.ColumnHeaderStyle>
+                                    <DataGrid.Columns>
+                                        <DataGridTextColumn Header="Saat" Binding="{Binding BellTimeFormatted}" Width="80"/>
+                                        <DataGridTextColumn Header="Olay Adı" Binding="{Binding Name}" Width="*"/>
+                                        <DataGridTextColumn Header="Süre (sn)" Binding="{Binding DurationSeconds}" Width="80"/>
+                                    </DataGrid.Columns>
+                                </DataGrid>
+                            </Grid>
+                        </Border>
+
                         <!-- Olay Ekleme (TabControl) -->
-                        <Border DockPanel.Dock="Bottom" Style="{StaticResource CardPanel}" Margin="0,12,0,0">
+                        <Border Grid.Row="2" Style="{StaticResource CardPanel}" Margin="0,12,0,0">
                             <TabControl Background="Transparent" BorderThickness="0">
                                 <TabControl.Resources>
                                     <Style TargetType="TabItem">
                                         <Setter Property="Background" Value="Transparent"/>
                                         <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                        <Setter Property="Padding" Value="10,6"/>
-                                        <Setter Property="FontSize" Value="13"/>
+                                        <Setter Property="Padding" Value="10,4"/>
+                                        <Setter Property="FontSize" Value="12"/>
                                         <Setter Property="BorderThickness" Value="0,0,0,2"/>
                                         <Setter Property="BorderBrush" Value="Transparent"/>
                                         <Style.Triggers>
@@ -228,12 +329,10 @@
                                 </TabControl.Resources>
                                 
                                 <TabItem Header="✨ Sihirbaz (Toplu Oluştur)">
-                                    <StackPanel Margin="0,12,0,0">
-                                        <TextBlock Text="Ders ve teneffüs sürelerini girerek tüm günlük programı tek tıkla oluşturun." FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,10" TextWrapping="Wrap"/>
+                                    <StackPanel Margin="0,8,0,0">
+                                        <TextBlock Text="Ders ve teneffüs sürelerini girerek tüm günlük programı tek tıkla oluşturun." FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" TextWrapping="Wrap"/>
                                         <Grid>
                                             <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
                                                 <RowDefinition Height="Auto"/>
                                                 <RowDefinition Height="Auto"/>
                                             </Grid.RowDefinitions>
@@ -241,71 +340,72 @@
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
                                                 <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="*"/>
+                                                <ColumnDefinition Width="Auto"/>
                                             </Grid.ColumnDefinitions>
                                             
                                             <!-- Row 0 -->
-                                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,8,8">
-                                                <TextBlock Text="Ders Sayısı" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardClassCount, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,6,6">
+                                                <TextBlock Text="Ders Sayısı" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <TextBox Text="{Binding WizardClassCount, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
                                             </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,8,8">
-                                                <TextBlock Text="İlk Ders Başlangıcı" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardStartTime, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,6,6">
+                                                <TextBlock Text="Başlangıç" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <TextBox Text="{Binding WizardStartTime, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,6,6">
+                                                <TextBlock Text="Ders (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <TextBox Text="{Binding WizardClassDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,6,6">
+                                                <TextBlock Text="Teneffüs (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                <TextBox Text="{Binding WizardBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,6,6" VerticalAlignment="Center">
+                                                <CheckBox Content="Öğle Arası" IsChecked="{Binding WizardHasLunchBreak}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11"/>
                                             </StackPanel>
                                             
                                             <!-- Row 1 -->
-                                            <StackPanel Grid.Row="1" Grid.Column="0" Margin="0,0,8,8">
-                                                <TextBlock Text="Ders Süresi (dk)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardClassDuration, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="1" Grid.Column="1" Margin="0,0,8,8">
-                                                <TextBlock Text="Teneffüs Süresi (dk)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            
-                                            <!-- Row 2 -->
-                                            <StackPanel Grid.Row="2" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,8,8">
-                                                <CheckBox Content="Öğle Arası Ekle" IsChecked="{Binding WizardHasLunchBreak}" Foreground="{StaticResource TextPrimaryBrush}" VerticalAlignment="Center" Margin="0,10,0,0"/>
+                                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,6,0" IsEnabled="{Binding WizardHasLunchBreak}" Orientation="Horizontal">
+                                                <StackPanel Margin="0,0,6,0" Width="70">
+                                                    <TextBlock Text="Ders Sonrası" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <TextBox Text="{Binding WizardLunchBreakAfterClass, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                                </StackPanel>
+                                                <StackPanel Width="70">
+                                                    <TextBlock Text="Öğle (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
+                                                    <TextBox Text="{Binding WizardLunchBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                                </StackPanel>
                                             </StackPanel>
                                             
-                                            <!-- Row 3 -->
-                                            <StackPanel Grid.Row="3" Grid.Column="0" Margin="0,0,8,8" IsEnabled="{Binding WizardHasLunchBreak}">
-                                                <TextBlock Text="Kaçıncı Dersten Sonra" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardLunchBreakAfterClass, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="3" Grid.Column="1" Margin="0,0,8,8" IsEnabled="{Binding WizardHasLunchBreak}">
-                                                <TextBlock Text="Öğle Arası Süresi (dk)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardLunchBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="6" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            
-                                            <Button Grid.Row="3" Grid.Column="2" Content="Oluştur" Style="{StaticResource ModernButton}" Command="{Binding GenerateScheduleCommand}" VerticalAlignment="Bottom" Margin="0,0,0,8"/>
+                                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="5" Content="Oluştur" Style="{StaticResource ModernButton}" Command="{Binding GenerateScheduleCommand}" VerticalAlignment="Bottom" Padding="12,8" Margin="6,0,0,0"/>
                                         </Grid>
                                     </StackPanel>
                                 </TabItem>
                                 
                                 <TabItem Header="➕ Tekli Ekle">
-                                    <StackPanel Margin="0,12,0,0">
-                                        <StackPanel Orientation="Horizontal">
+                                    <StackPanel Margin="0,8,0,0">
+                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
                                             <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Olay Adı" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventName, UpdateSourceTrigger=PropertyChanged}" Width="160" Padding="8,6" FontSize="12"
+                                                <TextBlock Text="Olay Adı" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
+                                                <TextBox Text="{Binding NewEventName, UpdateSourceTrigger=PropertyChanged}" Width="150" Padding="6,4" FontSize="11"
                                                          Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
                                             </StackPanel>
                                             <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Saat (HH:MM)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventTime, UpdateSourceTrigger=PropertyChanged}" Width="70" Padding="8,6" FontSize="12"
+                                                <TextBlock Text="Saat (HH:MM)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
+                                                <TextBox Text="{Binding NewEventTime, UpdateSourceTrigger=PropertyChanged}" Width="70" Padding="6,4" FontSize="11"
                                                          Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
                                             </StackPanel>
                                             <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Süre (sn)" FontSize="11" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}" Width="50" Padding="8,6" FontSize="12"
+                                                <TextBlock Text="Süre (sn)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
+                                                <TextBox Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}" Width="50" Padding="6,4" FontSize="11"
                                                          Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
+                                            </StackPanel>
+                                            <StackPanel VerticalAlignment="Bottom" Margin="0,0,6,0">
+                                                <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddEventCommand}" Padding="12,6" FontSize="11"/>
                                             </StackPanel>
                                             <StackPanel VerticalAlignment="Bottom">
-                                                <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddEventCommand}" Padding="14,6" FontSize="12" Margin="0,0,6,0"/>
-                                            </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom">
-                                                <Button Content="Seçili Sil" Command="{Binding DeleteEventCommand}" Padding="10,6" FontSize="12">
+                                                <Button Content="Seçili Sil" Command="{Binding DeleteEventCommand}" Padding="10,6" FontSize="11">
                                                     <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ModernButton}"><Setter Property="Background" Value="{StaticResource DangerBrush}"/></Style></Button.Style>
                                                 </Button>
                                             </StackPanel>
@@ -314,31 +414,7 @@
                                 </TabItem>
                             </TabControl>
                         </Border>
-
-                        <!-- Olay Tablosu -->
-                        <Border Style="{StaticResource CardPanel}">
-                            <StackPanel>
-                                <TextBlock Text="Zil Olayları" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
-                                <DataGrid ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" AutoGenerateColumns="False"
-                                          IsReadOnly="True" Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
-                                          BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource BorderBrush}"
-                                          RowBackground="Transparent" AlternatingRowBackground="#1C2D3F" HeadersVisibility="Column" CanUserResizeRows="False">
-                                    <DataGrid.ColumnHeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                            <Setter Property="Padding" Value="10,8"/><Setter Property="FontSize" Value="12"/><Setter Property="BorderThickness" Value="0"/>
-                                        </Style>
-                                    </DataGrid.ColumnHeaderStyle>
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Saat" Binding="{Binding BellTimeFormatted}" Width="80"/>
-                                        <DataGridTextColumn Header="Olay Adı" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTextColumn Header="Süre (sn)" Binding="{Binding DurationSeconds}" Width="80"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
-                            </StackPanel>
-                        </Border>
-                    </DockPanel>
+                    </Grid>
                 </Grid>
             </Grid>
         </DataTemplate>

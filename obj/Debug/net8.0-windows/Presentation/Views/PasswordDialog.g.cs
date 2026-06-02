@@ -60,7 +60,7 @@ namespace SchoolBellSystem.Presentation.Views {
                 return;
             }
             _contentLoaded = true;
-            System.Uri resourceLocater = new System.Uri("/SchoolBellSystem;V1.0.0.0;component/presentation/views/passworddialog.xaml", System.UriKind.Relative);
+            System.Uri resourceLocater = new System.Uri("/SchoolBellSystem;component/presentation/views/passworddialog.xaml", System.UriKind.Relative);
             
             #line 1 "..\..\..\..\..\Presentation\Views\PasswordDialog.xaml"
             System.Windows.Application.LoadComponent(this, resourceLocater);
