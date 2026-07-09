@@ -21,6 +21,7 @@ namespace SchoolBellSystem.Models
         public int DayOfWeek { get; set; } = 0;
 
         public string BellTimeFormatted => BellTime.ToString(@"hh\:mm");
+        public int DisplayIndex => OrderIndex + 1;
     }
 }
 

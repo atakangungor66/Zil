@@ -12,6 +12,7 @@
     <!-- DATACONTEXT TEMPLATE SEÇİCİLER -->
     <!-- ============================================= -->
     <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
         <!-- Dashboard View -->
         <DataTemplate DataType="{x:Type vm:DashboardViewModel}">
             <ScrollViewer VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
@@ -128,293 +129,774 @@
         <!-- Schedule View -->
         <DataTemplate DataType="{x:Type vm:ScheduleViewModel}">
             <Grid Margin="24">
+                <Grid.Resources>
+                    <!-- Custom Styles for Form Inputs in Dialogs -->
+                    <Style TargetType="TextBox">
+                        <Setter Property="Background" Value="#0B132B"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="BorderBrush" Value="#1E2E4A"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Padding" Value="10,8"/>
+                        <Setter Property="Margin" Value="0,0,0,12"/>
+                        <Setter Property="FontSize" Value="13"/>
+                        <Setter Property="Template">
+                            <Setter.Value>
+                                <ControlTemplate TargetType="TextBox">
+                                    <Border x:Name="border" Background="{TemplateBinding Background}" BorderBrush="{TemplateBinding BorderBrush}" BorderThickness="{TemplateBinding BorderThickness}" CornerRadius="6">
+                                        <ScrollViewer x:Name="PART_ContentHost" Focusable="false" HorizontalScrollBarVisibility="Hidden" VerticalScrollBarVisibility="Hidden"/>
+                                    </Border>
+                                    <ControlTemplate.Triggers>
+                                        <Trigger Property="IsFocused" Value="True">
+                                            <Setter TargetName="border" Property="BorderBrush" Value="#3B82F6"/>
+                                        </Trigger>
+                                    </ControlTemplate.Triggers>
+                                </ControlTemplate>
+                            </Setter.Value>
+                        </Setter>
+                    </Style>
+
+                    <Style TargetType="ComboBox">
+                        <Setter Property="Background" Value="#0B132B"/>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="BorderBrush" Value="#1E2E4A"/>
+                        <Setter Property="BorderThickness" Value="1"/>
+                        <Setter Property="Padding" Value="10,8"/>
+                        <Setter Property="Margin" Value="0,0,0,12"/>
+                        <Setter Property="FontSize" Value="13"/>
+                    </Style>
+
+                    <Style x:Key="DialogCancelButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+                        <Setter Property="Background" Value="#1E293B"/>
+                        <Setter Property="BorderBrush" Value="#334155"/>
+                        <Setter Property="Foreground" Value="#94A3B8"/>
+                        <Setter Property="Padding" Value="16,8"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                    </Style>
+
+                    <Style x:Key="DialogActionButton" TargetType="Button" BasedOn="{StaticResource ModernButton}">
+                        <Setter Property="Background">
+                            <Setter.Value>
+                                <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                    <GradientStop Color="#0EA5E9" Offset="0"/>
+                                    <GradientStop Color="#6366F1" Offset="1"/>
+                                </LinearGradientBrush>
+                            </Setter.Value>
+                        </Setter>
+                        <Setter Property="Foreground" Value="White"/>
+                        <Setter Property="Padding" Value="16,8"/>
+                        <Setter Property="FontWeight" Value="SemiBold"/>
+                        <Setter Property="Cursor" Value="Hand"/>
+                    </Style>
+                </Grid.Resources>
+                
                 <Grid.RowDefinitions>
                     <RowDefinition Height="Auto"/>
                     <RowDefinition Height="*"/>
                 </Grid.RowDefinitions>
-                
-                <!-- Başlık -->
-                <TextBlock Text="📋 Zil Programları" FontSize="22" FontWeight="Bold" 
-                           Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,16"/>
-                
+
+                <!-- ============================================= -->
+                <!-- ÜST BAŞLIK BARI -->
+                <!-- ============================================= -->
+                <Border Grid.Row="0" CornerRadius="16" Background="#111B2D" BorderBrush="#1E2E4A" BorderThickness="1" Padding="16,12" Margin="0,0,0,16">
+                    <Grid>
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Sol: Başlık & Açıklama -->
+                        <StackPanel Grid.Column="1" VerticalAlignment="Center" Margin="12,0,0,0">
+                            <TextBlock Text="📋 Zil Programları" FontSize="20" FontWeight="Bold" Foreground="White"/>
+                            <TextBlock Text="Okul zil programlarınızı oluşturun ve yönetin" FontSize="12" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                        </StackPanel>
+
+                        <!-- Sağ: Eylemler -->
+                        <StackPanel Grid.Column="2" Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button Content="➕ Yeni Program" Style="{StaticResource DialogActionButton}" Command="{Binding ShowAddScheduleDialogCommand}" Margin="0,0,8,0"/>
+                            <Button Content="📥 İçe Aktar" Style="{StaticResource DialogCancelButton}" Command="{Binding ImportCommand}"/>
+                        </StackPanel>
+                    </Grid>
+                </Border>
+
+                <!-- ============================================= -->
+                <!-- ANA İÇERİK ALANI -->
+                <!-- ============================================= -->
                 <Grid Grid.Row="1">
                     <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="280"/>
+                        <ColumnDefinition Width="300"/>
                         <ColumnDefinition Width="*"/>
                     </Grid.ColumnDefinitions>
 
-                    <!-- Sol: Program Listesi + Ekle/Sil + Geçerli Günler -->
+                    <!-- SOL SÜTUN -->
                     <Grid Grid.Column="0" Margin="0,0,16,0">
                         <Grid.RowDefinitions>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
-                            <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
-                        
-                        <!-- Program Listesi -->
-                        <Border Grid.Row="0" Style="{StaticResource CardPanel}" Margin="0,0,0,12">
+
+                        <!-- Program Seçimi Kartı -->
+                        <Border Grid.Row="0" Style="{StaticResource CardPanel}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
+                                    <RowDefinition Height="Auto"/>
                                 </Grid.RowDefinitions>
-                                <TextBlock Text="Programlar" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,0,10"/>
-                                <ListBox Grid.Row="1" ItemsSource="{Binding Schedules}" SelectedItem="{Binding SelectedSchedule}"
-                                         Background="Transparent" BorderThickness="0" Foreground="{StaticResource TextPrimaryBrush}">
+                                
+                                <StackPanel Grid.Row="0" Margin="0,0,0,12">
+                                    <TextBlock Text="Program Seçimi" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                    <TextBlock Text="Düzenlemek istediğiniz programı seçin" FontSize="11" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                                </StackPanel>
+
+                                <!-- Program Listesi -->
+                                <ListBox Grid.Row="1" ItemsSource="{Binding Schedules}" SelectedItem="{Binding SelectedSchedule}" Background="Transparent" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                    <ListBox.ItemContainerStyle>
+                                        <Style TargetType="ListBoxItem">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="ListBoxItem">
+                                                        <Border x:Name="Border" CornerRadius="12" Background="#16213E" BorderBrush="#1E2E4A" BorderThickness="1" Margin="0,4" Padding="10">
+                                                            <ContentPresenter/>
+                                                        </Border>
+                                                        <ControlTemplate.Triggers>
+                                                            <Trigger Property="IsSelected" Value="True">
+                                                                <Setter TargetName="Border" Property="Background">
+                                                                    <Setter.Value>
+                                                                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                                                            <GradientStop Color="#1E3A8A" Offset="0"/>
+                                                                            <GradientStop Color="#0EA5E9" Offset="1"/>
+                                                                        </LinearGradientBrush>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                                <Setter TargetName="Border" Property="BorderBrush" Value="#38BDF8"/>
+                                                            </Trigger>
+                                                            <MultiTrigger>
+                                                                <MultiTrigger.Conditions>
+                                                                    <Condition Property="IsMouseOver" Value="True"/>
+                                                                    <Condition Property="IsSelected" Value="False"/>
+                                                                </MultiTrigger.Conditions>
+                                                                <Setter TargetName="Border" Property="Background" Value="#1E293B"/>
+                                                            </MultiTrigger>
+                                                        </ControlTemplate.Triggers>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                            <Setter Property="Cursor" Value="Hand"/>
+                                        </Style>
+                                    </ListBox.ItemContainerStyle>
+                                    
                                     <ListBox.ItemTemplate>
                                         <DataTemplate>
-                                            <StackPanel Margin="4">
-                                                <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="SemiBold"/>
-                                                <TextBlock Text="{Binding Description}" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                            </StackPanel>
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="Auto"/>
+                                                </Grid.ColumnDefinitions>
+                                                
+                                                <Border Grid.Column="0" Width="32" Height="32" CornerRadius="16" Background="#1E2E4A" Margin="0,0,10,0">
+                                                    <TextBlock Text="📅" FontSize="14" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                </Border>
+
+                                                <StackPanel Grid.Column="1" VerticalAlignment="Center">
+                                                    <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" Foreground="White"/>
+                                                    <StackPanel Orientation="Horizontal" Margin="0,3,0,0">
+                                                        <Ellipse Width="6" Height="6" Margin="0,0,6,0" VerticalAlignment="Center">
+                                                            <Ellipse.Style>
+                                                                <Style TargetType="Ellipse">
+                                                                    <Setter Property="Fill" Value="#94A3B8"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                            <Setter Property="Fill" Value="#10B981"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </Ellipse.Style>
+                                                        </Ellipse>
+                                                        <TextBlock FontSize="10" VerticalAlignment="Center">
+                                                            <TextBlock.Style>
+                                                                <Style TargetType="TextBlock">
+                                                                    <Setter Property="Text" Value="Pasif"/>
+                                                                    <Setter Property="Foreground" Value="#94A3B8"/>
+                                                                    <Style.Triggers>
+                                                                        <DataTrigger Binding="{Binding IsActive}" Value="True">
+                                                                            <Setter Property="Text" Value="Aktif"/>
+                                                                            <Setter Property="Foreground" Value="#10B981"/>
+                                                                        </DataTrigger>
+                                                                    </Style.Triggers>
+                                                                </Style>
+                                                            </TextBlock.Style>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                </StackPanel>
+
+                                                <!-- 3-Dots actions -->
+                                                <Grid Grid.Column="2" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                    <ToggleButton x:Name="MenuBtn" Content="⋮" Width="24" Height="24" Background="Transparent" BorderThickness="0" Foreground="#94A3B8" FontSize="16" Cursor="Hand">
+                                                        <ToggleButton.Style>
+                                                            <Style TargetType="ToggleButton">
+                                                                <Setter Property="Template">
+                                                                    <Setter.Value>
+                                                                        <ControlTemplate TargetType="ToggleButton">
+                                                                            <Border Background="Transparent">
+                                                                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                        </ControlTemplate>
+                                                                    </Setter.Value>
+                                                                </Setter>
+                                                            </Style>
+                                                        </ToggleButton.Style>
+                                                    </ToggleButton>
+                                                    <Popup IsOpen="{Binding IsChecked, ElementName=MenuBtn}" PlacementTarget="{Binding ElementName=MenuBtn}" Placement="Bottom" AllowsTransparency="True" StaysOpen="False">
+                                                        <Border Background="#111B2D" BorderBrush="#1E2E4A" BorderThickness="1" CornerRadius="8" Padding="4" Width="100">
+                                                            <StackPanel>
+                                                                <Button Content="✏️ Düzenle" Command="{Binding DataContext.ShowEditScheduleDialogCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" Background="Transparent" BorderThickness="0" Foreground="White" Padding="8,4" HorizontalContentAlignment="Left" Cursor="Hand"/>
+                                                                <Button Content="🗑️ Sil" Command="{Binding DataContext.DeleteScheduleCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" Background="Transparent" BorderThickness="0" Foreground="#EF4444" Padding="8,4" HorizontalContentAlignment="Left" Cursor="Hand"/>
+                                                            </StackPanel>
+                                                        </Border>
+                                                    </Popup>
+                                                </Grid>
+                                            </Grid>
                                         </DataTemplate>
                                     </ListBox.ItemTemplate>
                                 </ListBox>
+
+                                <!-- Dashed Yeni Program Ekle -->
+                                <Button Grid.Row="2" Command="{Binding ShowAddScheduleDialogCommand}" Margin="0,8,0,0" Height="42" Cursor="Hand">
+                                    <Button.Style>
+                                        <Style TargetType="Button">
+                                            <Setter Property="Template">
+                                                <Setter.Value>
+                                                    <ControlTemplate TargetType="Button">
+                                                        <Grid>
+                                                            <Rectangle Stroke="#334155" StrokeDashArray="4 4" StrokeThickness="1.5" RadiusX="12" RadiusY="12" Fill="Transparent"/>
+                                                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center">
+                                                                <TextBlock Text="➕" Foreground="#38BDF8" FontSize="11" Margin="0,0,6,0"/>
+                                                                <TextBlock Text="Yeni Program Ekle" Foreground="#38BDF8" FontSize="12" FontWeight="SemiBold"/>
+                                                            </StackPanel>
+                                                        </Grid>
+                                                    </ControlTemplate>
+                                                </Setter.Value>
+                                            </Setter>
+                                        </Style>
+                                    </Button.Style>
+                                </Button>
                             </Grid>
                         </Border>
 
-                        <!-- Geçerli Günler Formu -->
-                        <Border Grid.Row="1" Margin="0,0,0,12">
-                            <Border.Style>
-                                <Style TargetType="Border" BasedOn="{StaticResource CardPanel}">
-                                    <Style.Triggers>
-                                        <DataTrigger Binding="{Binding SelectedSchedule}" Value="{x:Null}">
-                                            <Setter Property="IsEnabled" Value="False"/>
-                                            <Setter Property="Opacity" Value="0.4"/>
-                                        </DataTrigger>
-                                    </Style.Triggers>
-                                </Style>
-                            </Border.Style>
+                        <!-- Geçerli Olduğu Günler Kartı -->
+                        <Border Grid.Row="1" Margin="0,12,0,0" Style="{StaticResource CardPanel}">
                             <StackPanel>
-                                <TextBlock Text="📅 Geçerli Olduğu Günler" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,6"/>
+                                <TextBlock Text="📅 Program Geçerlilik Günleri" FontSize="13" FontWeight="SemiBold" Foreground="#38BDF8" Margin="0,0,0,4"/>
+                                <TextBlock Text="Programın aktif olacağı günleri belirleyin:" FontSize="10" Foreground="#94A3B8" Margin="0,0,0,10"/>
                                 <WrapPanel>
-                                    <CheckBox Content="Pzt" IsChecked="{Binding IsMondaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Sal" IsChecked="{Binding IsTuesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Çar" IsChecked="{Binding IsWednesdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Per" IsChecked="{Binding IsThursdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Cum" IsChecked="{Binding IsFridaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Cmt" IsChecked="{Binding IsSaturdaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
-                                    <CheckBox Content="Paz" IsChecked="{Binding IsSundaySelected}" Foreground="{StaticResource TextPrimaryBrush}" Margin="0,0,8,4" FontSize="11"/>
+                                    <CheckBox Content="Pzt" IsChecked="{Binding IsMondaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Sal" IsChecked="{Binding IsTuesdaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Çar" IsChecked="{Binding IsWednesdaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Per" IsChecked="{Binding IsThursdaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Cum" IsChecked="{Binding IsFridaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Cmt" IsChecked="{Binding IsSaturdaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
+                                    <CheckBox Content="Paz" IsChecked="{Binding IsSundaySelected}" Foreground="White" Margin="0,0,10,6" FontSize="11"/>
                                 </WrapPanel>
-                            </StackPanel>
-                        </Border>
-
-                        <!-- Yeni Program Ekleme Formu -->
-                        <Border Grid.Row="2" Style="{StaticResource CardPanel}">
-                            <StackPanel>
-                                <TextBlock Text="➕ Yeni Program" FontSize="13" FontWeight="SemiBold" Foreground="{StaticResource AccentLightBrush}" Margin="0,0,0,6"/>
-                                <TextBox Text="{Binding NewScheduleName, UpdateSourceTrigger=PropertyChanged}" Tag="Program Adı" Padding="6,4" FontSize="11" Margin="0,0,0,6"
-                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                <TextBox Text="{Binding NewScheduleDesc, UpdateSourceTrigger=PropertyChanged}" Tag="Açıklama" Padding="6,4" FontSize="11" Margin="0,0,0,8"
-                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextSecondaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                <StackPanel Orientation="Horizontal">
-                                    <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddScheduleCommand}" Padding="10,4" FontSize="11" Margin="0,0,6,0"/>
-                                    <Button Content="Sil" Command="{Binding DeleteScheduleCommand}" Padding="10,4" FontSize="11">
-                                        <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ModernButton}"><Setter Property="Background" Value="{StaticResource DangerBrush}"/></Style></Button.Style>
-                                    </Button>
-                                </StackPanel>
                             </StackPanel>
                         </Border>
                     </Grid>
 
-                    <!-- Sağ: Gün Bazlı Zil Olayları + Sihirbaz/Ekleme -->
+                    <!-- SAĞ SÜTUN -->
                     <Grid Grid.Column="1">
                         <Grid.RowDefinitions>
-                            <RowDefinition Height="Auto"/>
                             <RowDefinition Height="*"/>
                             <RowDefinition Height="Auto"/>
                         </Grid.RowDefinitions>
 
-                        <!-- Gün Seçim Tabları ve Hepsine Kopyala Butonu -->
-                        <Grid Grid.Row="0" Margin="0,0,0,12">
-                            <Grid.ColumnDefinitions>
-                                <ColumnDefinition Width="*"/>
-                                <ColumnDefinition Width="Auto"/>
-                            </Grid.ColumnDefinitions>
-
-                            <ListBox SelectedIndex="{Binding SelectedDayIndex}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
-                                <ListBox.ItemsPanel>
-                                    <ItemsPanelTemplate>
-                                        <UniformGrid Rows="1"/>
-                                    </ItemsPanelTemplate>
-                                </ListBox.ItemsPanel>
-                                <ListBox.Resources>
-                                    <Style TargetType="ListBoxItem">
-                                        <Setter Property="Template">
-                                            <Setter.Value>
-                                                <ControlTemplate TargetType="ListBoxItem">
-                                                    <Border x:Name="Border" Background="#1E293B" BorderBrush="Transparent" BorderThickness="0,0,0,3" Margin="1,0" Padding="4,8" CornerRadius="4">
-                                                        <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                    </Border>
-                                                    <ControlTemplate.Triggers>
-                                                        <Trigger Property="IsSelected" Value="True">
-                                                            <Setter TargetName="Border" Property="Background" Value="#0EA5E9"/>
-                                                            <Setter TargetName="Border" Property="BorderBrush" Value="#38BDF8"/>
-                                                        </Trigger>
-                                                        <Trigger Property="IsMouseOver" Value="True">
-                                                            <Setter TargetName="Border" Property="Background" Value="#334155"/>
-                                                        </Trigger>
-                                                    </ControlTemplate.Triggers>
-                                                </ControlTemplate>
-                                            </Setter.Value>
-                                        </Setter>
-                                        <Setter Property="Foreground" Value="{StaticResource TextPrimaryBrush}"/>
-                                        <Setter Property="FontWeight" Value="SemiBold"/>
-                                        <Setter Property="FontSize" Value="11"/>
-                                        <Setter Property="Cursor" Value="Hand"/>
-                                    </Style>
-                                </ListBox.Resources>
-                                <ListBoxItem Content="Pazartesi"/>
-                                <ListBoxItem Content="Salı"/>
-                                <ListBoxItem Content="Çarşamba"/>
-                                <ListBoxItem Content="Perşembe"/>
-                                <ListBoxItem Content="Cuma"/>
-                                <ListBoxItem Content="Cumartesi"/>
-                                <ListBoxItem Content="Pazar"/>
-                            </ListBox>
-
-                            <Button Grid.Column="1" Content="📋 Hepsine Kopyala" Style="{StaticResource ModernButton}" Command="{Binding CopyToAllDaysCommand}" Margin="12,0,0,0" Padding="12,6" FontSize="11"/>
-                        </Grid>
-
-                        <!-- Zil Olayları Tablosu -->
-                        <Border Grid.Row="1" Style="{StaticResource CardPanel}">
+                        <!-- İçerik Kartı -->
+                        <Border Grid.Row="0" Style="{StaticResource CardPanel}">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
                                     <RowDefinition Height="*"/>
                                 </Grid.RowDefinitions>
-                                <StackPanel Orientation="Horizontal" Margin="0,0,0,10">
-                                    <TextBlock Text="🔔 " FontSize="14" Foreground="{StaticResource AccentLightBrush}"/>
-                                    <TextBlock Text="{Binding SelectedDayName, StringFormat='{}{0} Günü Zil Olayları'}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource TextPrimaryBrush}"/>
-                                </StackPanel>
-                                <DataGrid Grid.Row="1" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" AutoGenerateColumns="False"
-                                          IsReadOnly="True" Background="Transparent" Foreground="{StaticResource TextPrimaryBrush}"
-                                          BorderThickness="0" GridLinesVisibility="Horizontal" HorizontalGridLinesBrush="{StaticResource BorderBrush}"
-                                          RowBackground="Transparent" AlternatingRowBackground="#1C2D3F" HeadersVisibility="Column" CanUserResizeRows="False"
-                                          ScrollViewer.VerticalScrollBarVisibility="Auto">
-                                    <DataGrid.ColumnHeaderStyle>
-                                        <Style TargetType="DataGridColumnHeader">
-                                            <Setter Property="Background" Value="{StaticResource SurfaceBrush}"/>
-                                            <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                            <Setter Property="Padding" Value="10,6"/><Setter Property="FontSize" Value="11"/><Setter Property="BorderThickness" Value="0"/>
-                                        </Style>
-                                    </DataGrid.ColumnHeaderStyle>
-                                    <DataGrid.Columns>
-                                        <DataGridTextColumn Header="Saat" Binding="{Binding BellTimeFormatted}" Width="80"/>
-                                        <DataGridTextColumn Header="Olay Adı" Binding="{Binding Name}" Width="*"/>
-                                        <DataGridTextColumn Header="Süre (sn)" Binding="{Binding DurationSeconds}" Width="80"/>
-                                    </DataGrid.Columns>
-                                </DataGrid>
+
+                                <!-- Kart Başlığı & Program Eylemleri -->
+                                <Grid Grid.Row="0" Margin="0,0,0,16">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    
+                                    <StackPanel Grid.Column="0">
+                                        <TextBlock Text="Zil Programı İçeriği" FontSize="14" FontWeight="Bold" Foreground="White"/>
+                                        <TextBlock Text="Seçili programdaki zil olaylarını düzenleyin" FontSize="11" Foreground="#94A3B8" Margin="0,2,0,0"/>
+                                    </StackPanel>
+
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal">
+                                        <Button Content="✏️ Düzenle" Style="{StaticResource DialogCancelButton}" Command="{Binding ShowEditScheduleDialogCommand}" Padding="12,6" Margin="0,0,6,0"/>
+                                        <Button Content="🗑️ Sil" Command="{Binding DeleteScheduleCommand}" Padding="12,6">
+                                            <Button.Style>
+                                                <Style TargetType="Button" BasedOn="{StaticResource ModernButton}">
+                                                    <Setter Property="Background" Value="{StaticResource DangerBrush}"/>
+                                                    <Setter Property="Foreground" Value="White"/>
+                                                </Style>
+                                            </Button.Style>
+                                        </Button>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Gün Seçim Tabları ve Hepsine Kopyala / Sihirbaz Eylemleri -->
+                                <Grid Grid.Row="1" Margin="0,0,0,12">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+
+                                    <!-- Segmented Days Tabs -->
+                                    <Border Grid.Column="0" Background="#0F172A" CornerRadius="8" Padding="2" BorderBrush="#1E2E4A" BorderThickness="1">
+                                        <ListBox SelectedIndex="{Binding SelectedDayIndex}" Background="Transparent" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+                                            <ListBox.ItemsPanel>
+                                                <ItemsPanelTemplate>
+                                                    <UniformGrid Rows="1"/>
+                                                </ItemsPanelTemplate>
+                                            </ListBox.ItemsPanel>
+                                            <ListBox.ItemContainerStyle>
+                                                <Style TargetType="ListBoxItem">
+                                                    <Setter Property="Template">
+                                                        <Setter.Value>
+                                                            <ControlTemplate TargetType="ListBoxItem">
+                                                                <Border x:Name="Border" Background="Transparent" CornerRadius="6" Padding="4,8" Margin="1">
+                                                                    <ContentPresenter x:Name="Content" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                </Border>
+                                                                <ControlTemplate.Triggers>
+                                                                    <Trigger Property="IsSelected" Value="True">
+                                                                        <Setter TargetName="Border" Property="Background" Value="#3B82F6"/>
+                                                                        <Setter Property="Foreground" Value="White"/>
+                                                                    </Trigger>
+                                                                    <Trigger Property="IsMouseOver" Value="True">
+                                                                        <Setter TargetName="Border" Property="Background" Value="#1E293B"/>
+                                                                    </Trigger>
+                                                                </ControlTemplate.Triggers>
+                                                            </ControlTemplate>
+                                                        </Setter.Value>
+                                                    </Setter>
+                                                    <Setter Property="Foreground" Value="#94A3B8"/>
+                                                    <Setter Property="FontWeight" Value="SemiBold"/>
+                                                    <Setter Property="FontSize" Value="11"/>
+                                                    <Setter Property="Cursor" Value="Hand"/>
+                                                </Style>
+                                            </ListBox.ItemContainerStyle>
+                                            <ListBoxItem Content="Pzt"/>
+                                            <ListBoxItem Content="Sal"/>
+                                            <ListBoxItem Content="Çar"/>
+                                            <ListBoxItem Content="Per"/>
+                                            <ListBoxItem Content="Cum"/>
+                                            <ListBoxItem Content="Cmt"/>
+                                            <ListBoxItem Content="Paz"/>
+                                        </ListBox>
+                                    </Border>
+
+                                    <!-- Sağ Eylem Butonları -->
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="8,0,0,0">
+                                        <Button Content="➕ Olay Ekle" Style="{StaticResource DialogActionButton}" Command="{Binding ShowAddEventDialogCommand}" Padding="10,6" FontSize="11" Margin="0,0,4,0"/>
+                                        <Button Content="📋 Hepsine Kopyala" Style="{StaticResource DialogCancelButton}" Command="{Binding CopyToAllDaysCommand}" Padding="10,6" FontSize="11"/>
+                                    </StackPanel>
+                                </Grid>
+
+                                <!-- Olaylar Tablosu -->
+                                <Grid Grid.Row="2" Margin="0,6,0,0">
+                                    <Grid.RowDefinitions>
+                                        <RowDefinition Height="Auto"/>
+                                        <RowDefinition Height="*"/>
+                                    </Grid.RowDefinitions>
+                                    
+                                    <!-- Table Header -->
+                                    <Grid Grid.Row="0" Margin="12,0,12,6">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="40"/>
+                                            <ColumnDefinition Width="80"/>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="100"/>
+                                            <ColumnDefinition Width="55"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="#" FontWeight="SemiBold" Foreground="#64748B" FontSize="11"/>
+                                        <TextBlock Grid.Column="1" Text="Saat" FontWeight="SemiBold" Foreground="#64748B" FontSize="11"/>
+                                        <TextBlock Grid.Column="2" Text="Olay Adı" FontWeight="SemiBold" Foreground="#64748B" FontSize="11"/>
+                                        <TextBlock Grid.Column="3" Text="Süre" FontWeight="SemiBold" Foreground="#64748B" FontSize="11"/>
+                                        <TextBlock Grid.Column="4" Text="İşlem" FontWeight="SemiBold" Foreground="#64748B" FontSize="11" HorizontalAlignment="Center"/>
+                                    </Grid>
+                                    
+                                    <!-- Table ListBox -->
+                                    <ListBox Grid.Row="1" ItemsSource="{Binding Events}" SelectedItem="{Binding SelectedEvent}" Background="Transparent" BorderThickness="0" ScrollViewer.VerticalScrollBarVisibility="Auto">
+                                        <ListBox.ItemContainerStyle>
+                                            <Style TargetType="ListBoxItem">
+                                                <Setter Property="Template">
+                                                    <Setter.Value>
+                                                        <ControlTemplate TargetType="ListBoxItem">
+                                                            <Border x:Name="Border" Background="Transparent" BorderThickness="0,0,0,1" BorderBrush="#1E2E4A" Padding="12,8">
+                                                                <ContentPresenter/>
+                                                            </Border>
+                                                            <ControlTemplate.Triggers>
+                                                                <Trigger Property="IsSelected" Value="True">
+                                                                    <Setter TargetName="Border" Property="Background" Value="#1E2E4A"/>
+                                                                </Trigger>
+                                                                <Trigger Property="IsMouseOver" Value="True">
+                                                                    <Setter TargetName="Border" Property="Background" Value="#16213E"/>
+                                                                </Trigger>
+                                                            </ControlTemplate.Triggers>
+                                                        </ControlTemplate>
+                                                    </Setter.Value>
+                                                </Setter>
+                                            </Style>
+                                        </ListBox.ItemContainerStyle>
+                                        <ListBox.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid>
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="40"/>
+                                                        <ColumnDefinition Width="80"/>
+                                                        <ColumnDefinition Width="*"/>
+                                                        <ColumnDefinition Width="100"/>
+                                                        <ColumnDefinition Width="55"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    
+                                                    <!-- Index circle -->
+                                                    <Border Grid.Column="0" Width="20" Height="20" CornerRadius="10" Background="#1E293B" HorizontalAlignment="Left">
+                                                        <TextBlock Text="{Binding DisplayIndex}" FontSize="10" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                    </Border>
+                                                    
+                                                    <!-- Time with Clock icon -->
+                                                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                                                        <TextBlock Text="🕒" Margin="0,0,4,0" Foreground="#38BDF8" FontSize="11"/>
+                                                        <TextBlock Text="{Binding BellTimeFormatted}" FontWeight="SemiBold" Foreground="White" FontSize="12"/>
+                                                    </StackPanel>
+                                                    
+                                                    <!-- Event Name -->
+                                                    <TextBlock Grid.Column="2" Text="{Binding Name}" Foreground="White" FontSize="12" VerticalAlignment="Center"/>
+                                                    
+                                                    <!-- Duration -->
+                                                    <TextBlock Grid.Column="3" Text="{Binding DurationSeconds, StringFormat='{}{0} sn'}" Foreground="#94A3B8" FontSize="12" VerticalAlignment="Center"/>
+                                                    
+                                                    <!-- Actions -->
+                                                    <Grid Grid.Column="4" HorizontalAlignment="Center">
+                                                        <ToggleButton x:Name="EventMenuBtn" Content="⋮" Background="Transparent" BorderThickness="0" Foreground="#64748B" FontSize="14" Cursor="Hand">
+                                                            <ToggleButton.Style>
+                                                                <Style TargetType="ToggleButton">
+                                                                    <Setter Property="Template">
+                                                                        <Setter.Value>
+                                                                            <ControlTemplate TargetType="ToggleButton">
+                                                                                <Border Background="Transparent" Padding="8,2">
+                                                                                    <ContentPresenter/>
+                                                                                </Border>
+                                                                            </ControlTemplate>
+                                                                        </Setter.Value>
+                                                                    </Setter>
+                                                                </Style>
+                                                            </ToggleButton.Style>
+                                                        </ToggleButton>
+                                                        <Popup IsOpen="{Binding IsChecked, ElementName=EventMenuBtn}" PlacementTarget="{Binding ElementName=EventMenuBtn}" Placement="Bottom" AllowsTransparency="True" StaysOpen="False">
+                                                            <Border Background="#111B2D" BorderBrush="#1E2E4A" BorderThickness="1" CornerRadius="8" Padding="4" Width="100">
+                                                                <StackPanel>
+                                                                    <Button Content="✏️ Düzenle" Command="{Binding DataContext.ShowEditEventDialogCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" Background="Transparent" BorderThickness="0" Foreground="White" Padding="8,4" HorizontalContentAlignment="Left" Cursor="Hand"/>
+                                                                    <Button Content="🗑️ Sil" Command="{Binding DataContext.DeleteEventCommand, RelativeSource={RelativeSource AncestorType=ListBox}}" CommandParameter="{Binding}" Background="Transparent" BorderThickness="0" Foreground="#EF4444" Padding="8,4" HorizontalContentAlignment="Left" Cursor="Hand"/>
+                                                                </StackPanel>
+                                                            </Border>
+                                                        </Popup>
+                                                    </Grid>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ListBox.ItemTemplate>
+                                    </ListBox>
+                                </Grid>
                             </Grid>
                         </Border>
 
-                        <!-- Olay Ekleme (TabControl) -->
-                        <Border Grid.Row="2" Style="{StaticResource CardPanel}" Margin="0,12,0,0">
-                            <TabControl Background="Transparent" BorderThickness="0">
-                                <TabControl.Resources>
-                                    <Style TargetType="TabItem">
-                                        <Setter Property="Background" Value="Transparent"/>
-                                        <Setter Property="Foreground" Value="{StaticResource TextSecondaryBrush}"/>
-                                        <Setter Property="Padding" Value="10,4"/>
-                                        <Setter Property="FontSize" Value="12"/>
-                                        <Setter Property="BorderThickness" Value="0,0,0,2"/>
-                                        <Setter Property="BorderBrush" Value="Transparent"/>
-                                        <Style.Triggers>
-                                            <Trigger Property="IsSelected" Value="True">
-                                                <Setter Property="Foreground" Value="{StaticResource AccentLightBrush}"/>
-                                                <Setter Property="BorderBrush" Value="{StaticResource AccentLightBrush}"/>
-                                            </Trigger>
-                                        </Style.Triggers>
-                                    </Style>
-                                </TabControl.Resources>
-                                
-                                <TabItem Header="✨ Sihirbaz (Toplu Oluştur)">
-                                    <StackPanel Margin="0,8,0,0">
-                                        <TextBlock Text="Ders ve teneffüs sürelerini girerek tüm günlük programı tek tıkla oluşturun." FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,6" TextWrapping="Wrap"/>
-                                        <Grid>
-                                            <Grid.RowDefinitions>
-                                                <RowDefinition Height="Auto"/>
-                                                <RowDefinition Height="Auto"/>
-                                            </Grid.RowDefinitions>
-                                            <Grid.ColumnDefinitions>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="*"/>
-                                                <ColumnDefinition Width="Auto"/>
-                                            </Grid.ColumnDefinitions>
-                                            
-                                            <!-- Row 0 -->
-                                            <StackPanel Grid.Row="0" Grid.Column="0" Margin="0,0,6,6">
-                                                <TextBlock Text="Ders Sayısı" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardClassCount, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="1" Margin="0,0,6,6">
-                                                <TextBlock Text="Başlangıç" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardStartTime, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="2" Margin="0,0,6,6">
-                                                <TextBlock Text="Ders (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardClassDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="3" Margin="0,0,6,6">
-                                                <TextBlock Text="Teneffüs (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                <TextBox Text="{Binding WizardBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Grid.Row="0" Grid.Column="4" Margin="0,0,6,6" VerticalAlignment="Center">
-                                                <CheckBox Content="Öğle Arası" IsChecked="{Binding WizardHasLunchBreak}" Foreground="{StaticResource TextPrimaryBrush}" FontSize="11"/>
-                                            </StackPanel>
-                                            
-                                            <!-- Row 1 -->
-                                            <StackPanel Grid.Row="1" Grid.Column="0" Grid.ColumnSpan="2" Margin="0,0,6,0" IsEnabled="{Binding WizardHasLunchBreak}" Orientation="Horizontal">
-                                                <StackPanel Margin="0,0,6,0" Width="70">
-                                                    <TextBlock Text="Ders Sonrası" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                    <TextBox Text="{Binding WizardLunchBreakAfterClass, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                                </StackPanel>
-                                                <StackPanel Width="70">
-                                                    <TextBlock Text="Öğle (dk)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}"/>
-                                                    <TextBox Text="{Binding WizardLunchBreakDuration, UpdateSourceTrigger=PropertyChanged}" Padding="4" FontSize="11" Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                                </StackPanel>
-                                            </StackPanel>
-                                            
-                                            <Button Grid.Row="0" Grid.RowSpan="2" Grid.Column="5" Content="Oluştur" Style="{StaticResource ModernButton}" Command="{Binding GenerateScheduleCommand}" VerticalAlignment="Bottom" Padding="12,8" Margin="6,0,0,0"/>
-                                        </Grid>
+                        <!-- Sağ Alt Bilgi Kartları -->
+                        <UniformGrid Grid.Row="1" Columns="4" Margin="0,12,0,0">
+                            <!-- Toplam Olay -->
+                            <Border Style="{StaticResource CardPanel}" Margin="0,0,6,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Toplam Olay" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock Text="{Binding ToplamOlay}" FontSize="18" FontWeight="Bold" Foreground="White" Margin="0,4,0,0"/>
                                     </StackPanel>
-                                </TabItem>
-                                
-                                <TabItem Header="➕ Tekli Ekle">
-                                    <StackPanel Margin="0,8,0,0">
-                                        <StackPanel Orientation="Horizontal" VerticalAlignment="Bottom">
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Olay Adı" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventName, UpdateSourceTrigger=PropertyChanged}" Width="150" Padding="6,4" FontSize="11"
-                                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Saat (HH:MM)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventTime, UpdateSourceTrigger=PropertyChanged}" Width="70" Padding="6,4" FontSize="11"
-                                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel Margin="0,0,8,0">
-                                                <TextBlock Text="Süre (sn)" FontSize="10" Foreground="{StaticResource TextSecondaryBrush}" Margin="0,0,0,2"/>
-                                                <TextBox Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}" Width="50" Padding="6,4" FontSize="11"
-                                                         Background="{StaticResource SurfaceBrush}" Foreground="{StaticResource TextPrimaryBrush}" BorderBrush="{StaticResource BorderBrush}"/>
-                                            </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom" Margin="0,0,6,0">
-                                                <Button Content="Ekle" Style="{StaticResource ModernButton}" Command="{Binding AddEventCommand}" Padding="12,6" FontSize="11"/>
-                                            </StackPanel>
-                                            <StackPanel VerticalAlignment="Bottom">
-                                                <Button Content="Seçili Sil" Command="{Binding DeleteEventCommand}" Padding="10,6" FontSize="11">
-                                                    <Button.Style><Style TargetType="Button" BasedOn="{StaticResource ModernButton}"><Setter Property="Background" Value="{StaticResource DangerBrush}"/></Style></Button.Style>
-                                                </Button>
-                                            </StackPanel>
-                                        </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="🔔" FontSize="20" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <!-- Program Süresi -->
+                            <Border Style="{StaticResource CardPanel}" Margin="3,0,3,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Program Süresi" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock Text="{Binding ProgramSuresi}" FontSize="18" FontWeight="Bold" Foreground="White" Margin="0,4,0,0"/>
                                     </StackPanel>
-                                </TabItem>
-                            </TabControl>
-                        </Border>
+                                    <TextBlock Grid.Column="1" Text="⏱️" FontSize="20" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <!-- Zil Süresi Toplamı -->
+                            <Border Style="{StaticResource CardPanel}" Margin="3,0,3,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Zil Süresi Toplamı" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock Text="{Binding ZilSuresiToplami}" FontSize="18" FontWeight="Bold" Foreground="White" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="🎵" FontSize="20" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                            <!-- Son Güncelleme -->
+                            <Border Style="{StaticResource CardPanel}" Margin="6,0,0,0">
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <StackPanel>
+                                        <TextBlock Text="Son Güncelleme" FontSize="11" Foreground="#94A3B8"/>
+                                        <TextBlock Text="{Binding SonGuncelleme}" FontSize="12" FontWeight="Bold" Foreground="White" Margin="0,6,0,0"/>
+                                    </StackPanel>
+                                    <TextBlock Grid.Column="1" Text="🔄" FontSize="18" VerticalAlignment="Center"/>
+                                </Grid>
+                            </Border>
+                        </UniformGrid>
                     </Grid>
+                </Grid>
+
+                <!-- ============================================= -->
+                <!-- MODAL DIALOG OVERLAYS -->
+                <!-- ============================================= -->
+                <Grid Grid.RowSpan="2" Grid.ColumnSpan="2" Background="#CC070B19" Panel.ZIndex="1000" Margin="-24">
+                    <Grid.Style>
+                        <Style TargetType="Grid">
+                            <Setter Property="Visibility" Value="Collapsed"/>
+                            <Style.Triggers>
+                                <DataTrigger Binding="{Binding IsAddScheduleDialogVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsEditScheduleDialogVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsAddEventDialogVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                                <DataTrigger Binding="{Binding IsEditEventDialogVisible}" Value="True">
+                                    <Setter Property="Visibility" Value="Visible"/>
+                                </DataTrigger>
+                            </Style.Triggers>
+                        </Style>
+                    </Grid.Style>
+
+                    <!-- Dialog Card Container -->
+                    <Border HorizontalAlignment="Center" VerticalAlignment="Center" Background="#111B2D" BorderBrush="#1E2E4A" BorderThickness="1" CornerRadius="16" Width="420" Padding="24">
+                        <Grid>
+                            <!-- 1. YENİ PROGRAM EKLE DIALOG -->
+                            <StackPanel Visibility="{Binding IsAddScheduleDialogVisible, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="➕ Yeni Program Ekle" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,16"/>
+                                
+                                <TextBlock Text="Program Adı" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding NewScheduleName, UpdateSourceTrigger=PropertyChanged}"/>
+                                
+                                <TextBlock Text="Açıklama" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding NewScheduleDesc, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="Vazgeç" Style="{StaticResource DialogCancelButton}" Command="{Binding CloseDialogsCommand}" Margin="0,0,6,0"/>
+                                    <Button Grid.Column="1" Content="Ekle" Style="{StaticResource DialogActionButton}" Command="{Binding AddScheduleCommand}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- 2. PROGRAM DÜZENLE DIALOG -->
+                            <StackPanel Visibility="{Binding IsEditScheduleDialogVisible, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="✏️ Programı Düzenle" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,16"/>
+                                
+                                <TextBlock Text="Program Adı" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EditScheduleName, UpdateSourceTrigger=PropertyChanged}"/>
+                                
+                                <TextBlock Text="Açıklama" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EditScheduleDesc, UpdateSourceTrigger=PropertyChanged}"/>
+
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="Vazgeç" Style="{StaticResource DialogCancelButton}" Command="{Binding CloseDialogsCommand}" Margin="0,0,6,0"/>
+                                    <Button Grid.Column="1" Content="Kaydet" Style="{StaticResource DialogActionButton}" Command="{Binding SaveEditScheduleCommand}"/>
+                                </Grid>
+                            </StackPanel>
+
+                            <!-- 3. YENİ OLAY EKLE & SİHİRBAZ DIALOG -->
+                            <StackPanel Visibility="{Binding IsAddEventDialogVisible, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="🔔 Yeni Olay Ekle / Sihirbaz" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,12"/>
+                                
+                                <TabControl Background="Transparent" BorderThickness="0" Margin="0,0,0,16">
+                                    <TabControl.Resources>
+                                        <Style TargetType="TabItem">
+                                            <Setter Property="Background" Value="Transparent"/>
+                                            <Setter Property="Foreground" Value="#94A3B8"/>
+                                            <Setter Property="Padding" Value="12,6"/>
+                                            <Setter Property="FontSize" Value="12"/>
+                                            <Setter Property="FontWeight" Value="SemiBold"/>
+                                            <Setter Property="BorderThickness" Value="0,0,0,2"/>
+                                            <Setter Property="BorderBrush" Value="Transparent"/>
+                                            <Style.Triggers>
+                                                <Trigger Property="IsSelected" Value="True">
+                                                    <Setter Property="Foreground" Value="#38BDF8"/>
+                                                    <Setter Property="BorderBrush" Value="#38BDF8"/>
+                                                </Trigger>
+                                            </Style.Triggers>
+                                        </Style>
+                                    </TabControl.Resources>
+
+                                    <!-- TAB 1: TEKLİ EKLE -->
+                                    <TabItem Header="➕ Tekli Ekle">
+                                        <StackPanel Margin="0,12,0,0">
+                                            <TextBlock Text="Olay Adı" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                            <TextBox Text="{Binding NewEventName, UpdateSourceTrigger=PropertyChanged}"/>
+                                            
+                                            <TextBlock Text="Saat (HH:MM)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                            <TextBox Text="{Binding NewEventTime, UpdateSourceTrigger=PropertyChanged}"/>
+                                            
+                                            <TextBlock Text="Süre (Saniye)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                            <TextBox Text="{Binding NewEventDuration, UpdateSourceTrigger=PropertyChanged}"/>
+                                            
+                                            <TextBlock Text="Olay Tipi" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                            <ComboBox SelectedIndex="{Binding SelectedEventTypeIndex}">
+                                                <ComboBoxItem Content="Ders Giriş (ClassStart)"/>
+                                                <ComboBoxItem Content="Ders Çıkış (ClassEnd)"/>
+                                                <ComboBoxItem Content="Teneffüs Bitiş (RecessEnd)"/>
+                                                <ComboBoxItem Content="Öğle Arası Başlangıç (LunchStart)"/>
+                                                <ComboBoxItem Content="Öğleden Sonra Başlangıç (AfternoonStart)"/>
+                                                <ComboBoxItem Content="Okul Açılış (SchoolOpen)"/>
+                                                <ComboBoxItem Content="Okul Kapanış (SchoolClose)"/>
+                                                <ComboBoxItem Content="Özel Zil (Custom)"/>
+                                            </ComboBox>
+
+                                            <Grid Margin="0,12,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Content="Vazgeç" Style="{StaticResource DialogCancelButton}" Command="{Binding CloseDialogsCommand}" Margin="0,0,6,0"/>
+                                                <Button Grid.Column="1" Content="Ekle" Style="{StaticResource DialogActionButton}" Command="{Binding AddEventCommand}"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </TabItem>
+
+                                    <!-- TAB 2: SİHİRBAZ -->
+                                    <TabItem Header="✨ Sihirbaz (Toplu Oluştur)">
+                                        <StackPanel Margin="0,12,0,0">
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Text="Ders Sayısı" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardClassCount, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                                    <TextBlock Text="Başlangıç Saati" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardStartTime, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Grid>
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Text="Ders Süresi (dk)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardClassDuration, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                                    <TextBlock Text="Teneffüs Süresi (dk)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardBreakDuration, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <CheckBox Content="Öğle Arası Olsun" IsChecked="{Binding WizardHasLunchBreak}" Foreground="White" FontSize="12" Margin="0,4,0,10"/>
+
+                                            <Grid Visibility="{Binding WizardHasLunchBreak, Converter={StaticResource BoolToVis}}">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <StackPanel Grid.Column="0" Margin="0,0,6,0">
+                                                    <TextBlock Text="Ders Sonrası Öğle" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardLunchBreakAfterClass, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                                <StackPanel Grid.Column="1" Margin="6,0,0,0">
+                                                    <TextBlock Text="Öğle Arası (dk)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                                    <TextBox Text="{Binding WizardLunchBreakDuration, UpdateSourceTrigger=PropertyChanged}"/>
+                                                </StackPanel>
+                                            </Grid>
+
+                                            <Grid Margin="0,12,0,0">
+                                                <Grid.ColumnDefinitions>
+                                                    <ColumnDefinition Width="*"/>
+                                                    <ColumnDefinition Width="*"/>
+                                                </Grid.ColumnDefinitions>
+                                                <Button Grid.Column="0" Content="Vazgeç" Style="{StaticResource DialogCancelButton}" Command="{Binding CloseDialogsCommand}" Margin="0,0,6,0"/>
+                                                <Button Grid.Column="1" Content="Oluştur" Style="{StaticResource DialogActionButton}" Command="{Binding GenerateScheduleCommand}"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </TabItem>
+                                </TabControl>
+                            </StackPanel>
+
+                            <!-- 4. OLAY DÜZENLE DIALOG -->
+                            <StackPanel Visibility="{Binding IsEditEventDialogVisible, Converter={StaticResource BoolToVis}}">
+                                <TextBlock Text="✏️ Olayı Düzenle" FontSize="16" FontWeight="Bold" Foreground="White" Margin="0,0,0,16"/>
+                                
+                                <TextBlock Text="Olay Adı" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EditEventName, UpdateSourceTrigger=PropertyChanged}"/>
+                                
+                                <TextBlock Text="Saat (HH:MM)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EditEventTime, UpdateSourceTrigger=PropertyChanged}"/>
+                                
+                                <TextBlock Text="Süre (Saniye)" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <TextBox Text="{Binding EditEventDuration, UpdateSourceTrigger=PropertyChanged}"/>
+                                
+                                <TextBlock Text="Olay Tipi" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,4"/>
+                                <ComboBox SelectedIndex="{Binding EditEventTypeIndex}">
+                                    <ComboBoxItem Content="Ders Giriş (ClassStart)"/>
+                                    <ComboBoxItem Content="Ders Çıkış (ClassEnd)"/>
+                                    <ComboBoxItem Content="Teneffüs Bitiş (RecessEnd)"/>
+                                    <ComboBoxItem Content="Öğle Arası Başlangıç (LunchStart)"/>
+                                    <ComboBoxItem Content="Öğleden Sonra Başlangıç (AfternoonStart)"/>
+                                    <ComboBoxItem Content="Okul Açılış (SchoolOpen)"/>
+                                    <ComboBoxItem Content="Okul Kapanış (SchoolClose)"/>
+                                    <ComboBoxItem Content="Özel Zil (Custom)"/>
+                                </ComboBox>
+
+                                <Grid Margin="0,8,0,0">
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="*"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Button Grid.Column="0" Content="Vazgeç" Style="{StaticResource DialogCancelButton}" Command="{Binding CloseDialogsCommand}" Margin="0,0,6,0"/>
+                                    <Button Grid.Column="1" Content="Kaydet" Style="{StaticResource DialogActionButton}" Command="{Binding SaveEditEventCommand}"/>
+                                </Grid>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
                 </Grid>
             </Grid>
         </DataTemplate>

@@ -21,11 +21,26 @@ namespace SchoolBellSystem.Presentation.ViewModels
         private readonly BellEventRepository _eventRepo;
         private readonly LogService _log;
         private readonly BellSchedulerService _scheduler;
+        private readonly BackupService _backupService;
 
         private BellSchedule? _selectedSchedule;
         private BellEvent? _selectedEvent;
         private ObservableCollection<BellSchedule> _schedules = new();
         private ObservableCollection<BellEvent> _events = new();
+
+        private bool _isAddScheduleDialogVisible;
+        private bool _isEditScheduleDialogVisible;
+        private bool _isAddEventDialogVisible;
+        private bool _isEditEventDialogVisible;
+
+        private string _editScheduleName = "";
+        private string _editScheduleDesc = "";
+
+        private BellEvent? _editingEvent;
+        private string _editEventName = "";
+        private string _editEventTime = "08:00";
+        private int _editEventDuration = 5;
+        private int _editEventTypeIndex;
 
         // ─── Yeni Program Formu ───
         private string _newScheduleName = "";
@@ -60,7 +75,13 @@ namespace SchoolBellSystem.Presentation.ViewModels
         public ObservableCollection<BellEvent> Events
         {
             get => _events;
-            set => SetProperty(ref _events, value);
+            set 
+            {
+                if (SetProperty(ref _events, value))
+                {
+                    UpdateStats();
+                }
+            }
         }
 
         public BellSchedule? SelectedSchedule
@@ -113,12 +134,53 @@ namespace SchoolBellSystem.Presentation.ViewModels
         /// <summary>Seçili günün DB DayOfWeek değeri (1-7)</summary>
         private int SelectedDayOfWeek => _selectedDayIndex + 1;
 
+        // ─── İstatistik Özellikleri ───
+        public string ProgramSuresi
+        {
+            get
+            {
+                if (Events == null || Events.Count == 0) return "00:00 saat";
+                var times = Events.Select(e => e.BellTime).ToList();
+                var min = times.Min();
+                var max = times.Max();
+                var diff = max - min;
+                return $"{(int)diff.TotalHours:D2}:{diff.Minutes:D2} saat";
+            }
+        }
+
+        public int ToplamOlay => Events?.Count ?? 0;
+
+        public string ZilSuresiToplami => $"{(Events?.Sum(e => e.DurationSeconds) ?? 0)} sn";
+
+        public string SonGuncelleme => DateTime.Now.ToString("dd.MM.yyyy HH:mm");
+
+        private void UpdateStats()
+        {
+            OnPropertyChanged(nameof(ProgramSuresi));
+            OnPropertyChanged(nameof(ToplamOlay));
+            OnPropertyChanged(nameof(ZilSuresiToplami));
+            OnPropertyChanged(nameof(SonGuncelleme));
+        }
+
         public string NewScheduleName { get => _newScheduleName; set => SetProperty(ref _newScheduleName, value); }
         public string NewScheduleDesc { get => _newScheduleDesc; set => SetProperty(ref _newScheduleDesc, value); }
         public string NewEventName { get => _newEventName; set => SetProperty(ref _newEventName, value); }
         public string NewEventTime { get => _newEventTime; set => SetProperty(ref _newEventTime, value); }
         public int NewEventDuration { get => _newEventDuration; set => SetProperty(ref _newEventDuration, value); }
         public int SelectedEventTypeIndex { get => _selectedEventTypeIndex; set => SetProperty(ref _selectedEventTypeIndex, value); }
+
+        public bool IsAddScheduleDialogVisible { get => _isAddScheduleDialogVisible; set => SetProperty(ref _isAddScheduleDialogVisible, value); }
+        public bool IsEditScheduleDialogVisible { get => _isEditScheduleDialogVisible; set => SetProperty(ref _isEditScheduleDialogVisible, value); }
+        public bool IsAddEventDialogVisible { get => _isAddEventDialogVisible; set => SetProperty(ref _isAddEventDialogVisible, value); }
+        public bool IsEditEventDialogVisible { get => _isEditEventDialogVisible; set => SetProperty(ref _isEditEventDialogVisible, value); }
+
+        public string EditScheduleName { get => _editScheduleName; set => SetProperty(ref _editScheduleName, value); }
+        public string EditScheduleDesc { get => _editScheduleDesc; set => SetProperty(ref _editScheduleDesc, value); }
+
+        public string EditEventName { get => _editEventName; set => SetProperty(ref _editEventName, value); }
+        public string EditEventTime { get => _editEventTime; set => SetProperty(ref _editEventTime, value); }
+        public int EditEventDuration { get => _editEventDuration; set => SetProperty(ref _editEventDuration, value); }
+        public int EditEventTypeIndex { get => _editEventTypeIndex; set => SetProperty(ref _editEventTypeIndex, value); }
 
         public int WizardClassCount { get => _wizardClassCount; set => SetProperty(ref _wizardClassCount, value); }
         public string WizardStartTime { get => _wizardStartTime; set => SetProperty(ref _wizardStartTime, value); }
@@ -165,23 +227,47 @@ namespace SchoolBellSystem.Presentation.ViewModels
         public ICommand CopyToAllDaysCommand { get; }
         public ICommand SelectDayCommand { get; }
 
+        public ICommand ShowAddScheduleDialogCommand { get; }
+        public ICommand ShowEditScheduleDialogCommand { get; }
+        public ICommand ShowAddEventDialogCommand { get; }
+        public ICommand ShowEditEventDialogCommand { get; }
+        public ICommand CloseDialogsCommand { get; }
+        public ICommand SaveEditScheduleCommand { get; }
+        public ICommand SaveEditEventCommand { get; }
+        public ICommand ImportCommand { get; }
+
         #endregion
 
-        public ScheduleViewModel(BellScheduleRepository scheduleRepo, BellEventRepository eventRepo, LogService log, BellSchedulerService scheduler)
+        public ScheduleViewModel(
+            BellScheduleRepository scheduleRepo, 
+            BellEventRepository eventRepo, 
+            LogService log, 
+            BellSchedulerService scheduler,
+            BackupService backupService)
         {
             _scheduleRepo = scheduleRepo;
             _eventRepo = eventRepo;
             _log = log;
             _scheduler = scheduler;
+            _backupService = backupService;
 
             AddScheduleCommand = new AsyncRelayCommand(AddScheduleAsync);
             DeleteScheduleCommand = new AsyncRelayCommand(DeleteScheduleAsync);
             AddEventCommand = new AsyncRelayCommand(AddEventAsync);
-            DeleteEventCommand = new AsyncRelayCommand(DeleteEventAsync);
+            DeleteEventCommand = new AsyncRelayCommand<BellEvent>(DeleteEventAsync);
             RefreshCommand = new AsyncRelayCommand(LoadAsync);
             GenerateScheduleCommand = new AsyncRelayCommand(GenerateScheduleAsync);
             CopyToAllDaysCommand = new AsyncRelayCommand(CopyToAllDaysAsync);
             SelectDayCommand = new RelayCommand<int>(day => SelectedDayIndex = day);
+
+            ShowAddScheduleDialogCommand = new RelayCommand(ShowAddScheduleDialog);
+            ShowEditScheduleDialogCommand = new RelayCommand(ShowEditScheduleDialog);
+            ShowAddEventDialogCommand = new RelayCommand(ShowAddEventDialog);
+            ShowEditEventDialogCommand = new RelayCommand<BellEvent>(ShowEditEventDialog);
+            CloseDialogsCommand = new RelayCommand(CloseDialogs);
+            SaveEditScheduleCommand = new AsyncRelayCommand(SaveEditScheduleAsync);
+            SaveEditEventCommand = new AsyncRelayCommand(SaveEditEventAsync);
+            ImportCommand = new AsyncRelayCommand(ImportAsync);
         }
 
         public override async Task LoadAsync()
@@ -261,6 +347,7 @@ namespace SchoolBellSystem.Presentation.ViewModels
 
             NewScheduleName = "";
             NewScheduleDesc = "";
+            IsAddScheduleDialogVisible = false;
             await LoadAsync();
         }
 
@@ -312,16 +399,22 @@ namespace SchoolBellSystem.Presentation.ViewModels
 
             NewEventName = "";
             NewEventTime = "08:00";
+            IsAddEventDialogVisible = false;
             await LoadEventsAsync();
         }
 
-        private async Task DeleteEventAsync()
+        private async Task DeleteEventAsync(BellEvent evt)
         {
-            if (SelectedEvent == null) return;
-            await _eventRepo.DeleteAsync(SelectedEvent.Id);
-            await _log.InfoAsync($"Zil olayı silindi: {SelectedEvent.Name}", "Schedule");
+            if (evt == null) return;
+            var result = MessageBox.Show(
+                $"'{evt.Name}' zil olayını silmek istediğinize emin misiniz?",
+                "Zil Olayını Sil", MessageBoxButton.YesNo, MessageBoxImage.Question);
+            if (result != MessageBoxResult.Yes) return;
+
+            await _eventRepo.DeleteAsync(evt.Id);
+            await _log.InfoAsync($"Zil olayı silindi: {evt.Name}", "Schedule");
             await _scheduler.RefreshTodayDataAsync();
-            SelectedEvent = null;
+            if (SelectedEvent == evt) SelectedEvent = null;
             await LoadEventsAsync();
         }
 
@@ -454,7 +547,110 @@ namespace SchoolBellSystem.Presentation.ViewModels
             await _log.InfoAsync($"Zil programı sihirbaz ile oluşturuldu: {SelectedSchedule.Name} - {SelectedDayName}", "Schedule");
             await _scheduler.RefreshTodayDataAsync();
             await LoadEventsAsync();
+            IsAddEventDialogVisible = false; // Sihirbaz kapatılsın
             MessageBox.Show($"{SelectedDayName} günü için program başarıyla oluşturuldu.", "Başarılı", MessageBoxButton.OK, MessageBoxImage.Information);
+        }
+
+        private void ShowAddScheduleDialog()
+        {
+            NewScheduleName = "";
+            NewScheduleDesc = "";
+            IsAddScheduleDialogVisible = true;
+        }
+
+        private void ShowEditScheduleDialog()
+        {
+            if (SelectedSchedule == null) return;
+            EditScheduleName = SelectedSchedule.Name;
+            EditScheduleDesc = SelectedSchedule.Description;
+            IsEditScheduleDialogVisible = true;
+        }
+
+        private void ShowAddEventDialog()
+        {
+            if (SelectedSchedule == null) return;
+            NewEventName = "";
+            NewEventTime = "08:00";
+            NewEventDuration = 5;
+            SelectedEventTypeIndex = 0;
+            IsAddEventDialogVisible = true;
+        }
+
+        private void ShowEditEventDialog(BellEvent evt)
+        {
+            if (evt == null) return;
+            _editingEvent = evt;
+            EditEventName = evt.Name;
+            EditEventTime = evt.BellTimeFormatted;
+            EditEventDuration = evt.DurationSeconds;
+            EditEventTypeIndex = (int)evt.EventType;
+            IsEditEventDialogVisible = true;
+        }
+
+        private void CloseDialogs()
+        {
+            IsAddScheduleDialogVisible = false;
+            IsEditScheduleDialogVisible = false;
+            IsAddEventDialogVisible = false;
+            IsEditEventDialogVisible = false;
+        }
+
+        private async Task SaveEditScheduleAsync()
+        {
+            if (SelectedSchedule == null || string.IsNullOrWhiteSpace(EditScheduleName)) return;
+            SelectedSchedule.Name = EditScheduleName.Trim();
+            SelectedSchedule.Description = EditScheduleDesc.Trim();
+            await _scheduleRepo.UpdateAsync(SelectedSchedule);
+            await _log.InfoAsync($"Program güncellendi: {SelectedSchedule.Name}", "Schedule");
+            IsEditScheduleDialogVisible = false;
+            await LoadAsync();
+        }
+
+        private async Task SaveEditEventAsync()
+        {
+            if (_editingEvent == null || string.IsNullOrWhiteSpace(EditEventName)) return;
+            if (!TimeSpan.TryParse(EditEventTime, out var time))
+            {
+                MessageBox.Show("Geçerli bir saat giriniz (HH:MM).", "Uyarı", MessageBoxButton.OK, MessageBoxImage.Warning);
+                return;
+            }
+
+            _editingEvent.Name = EditEventName.Trim();
+            _editingEvent.BellTime = time;
+            _editingEvent.DurationSeconds = EditEventDuration;
+            _editingEvent.EventType = (BellEventType)EditEventTypeIndex;
+
+            await _eventRepo.UpdateAsync(_editingEvent);
+            await _log.InfoAsync($"Zil olayı güncellendi: {_editingEvent.Name} ({_editingEvent.BellTimeFormatted})", "Schedule");
+            await _scheduler.RefreshTodayDataAsync();
+            IsEditEventDialogVisible = false;
+            await LoadEventsAsync();
+        }
+
+        private async Task ImportAsync()
+        {
+            var dialog = new Microsoft.Win32.OpenFileDialog
+            {
+                Filter = "JSON Dosyası (*.json)|*.json",
+                Title = "Programı İçe Aktar"
+            };
+
+            if (dialog.ShowDialog() == true)
+            {
+                try
+                {
+                    await _backupService.ImportFromJsonAsync(dialog.FileName);
+                    await _log.InfoAsync("Zil programı yedeği başarıyla içe aktarıldı", "Schedule");
+                    MessageBox.Show("Zil programı başarıyla içe aktarıldı.", "Başarılı", MessageBoxButton.OK, MessageBoxImage.Information);
+                    await LoadAsync();
+                    await _scheduler.RefreshTodayDataAsync();
+                }
+                catch (Exception ex)
+                {
+                    await _log.ErrorAsync($"İçe aktarma hatası: {ex.Message}", "Schedule");
+                    MessageBox.Show($"İçe aktarma sırasında hata oluştu:\n{ex.Message}", "Hata", MessageBoxButton.OK, MessageBoxImage.Error);
+                }
+            }
         }
     }
 }
